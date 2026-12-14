@@ -312,6 +312,13 @@
           <p class="lede">Because world-model forecasting precedes VLA inference in the execution-aligned schedule, every millisecond of world-model latency extends the required forecast horizon <span class="m">h</span> and makes accurate prediction harder.</p>
         </header>
 
+        <figure id="execution-replay" class="ep198-figure">
+          <div class="ep198-box">
+            <iframe title="WM4VLA execution-aligned inference, interactive diagram" src="assets/ep198/index.html" loading="lazy" allow="fullscreen *" allowfullscreen></iframe>
+          </div>
+          <figcaption><b>Figure 2 · Execution-aligned inference.</b> While the robot executes one action chunk, the world model forecasts the next starting image and the VLA plans the next chunk. This teleoperation replay uses offline predictions and illustrative timing.</figcaption>
+        </figure>
+
         <div class="part-head rv">
           <p class="part-k">Part A · End-to-End Acceleration Scheme</p>
           <h3 class="h3">From 4.18&nbsp;s to 31.3&nbsp;ms on a single RTX&nbsp;4090.</h3>

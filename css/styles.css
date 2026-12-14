@@ -1201,3 +1201,14 @@ details.more[open] > .more-body { animation: panelIn .42s var(--spring) both; }
   .js .bm-real:not(.in) .rwb-c u em, .js .bm-sig:not(.in) .sig-link, .js .bm-sig:not(.in) .sig-r u em { transform: none; }
   .js .bm-sig:not(.in) .sig-dot.b { left: var(--b); }
 }
+
+/* EP198 diagram. The mobile layout follows the active half of the figure. */
+.ep198-figure { margin: 0 0 clamp(48px,6vw,80px); scroll-margin-top: 14px; container-type: inline-size; }
+.ep198-box { overflow: hidden; border: 1px solid #dbe4ed; background: #fcfdff; border-radius: var(--r-card,22px); }
+.ep198-box iframe { display: block; width: 100%; height: calc(56.25vw + 78px); height: calc(56.25cqw + 77px); border: 0; }
+.ep198-figure figcaption { margin: 16px auto 0; color: var(--ink-3,#636970); font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+.ep198-figure figcaption b { font-weight: 600; color: var(--ink,#192533); }
+@container (max-width: 682px) {
+  .ep198-box iframe { height: calc(112.5cqw + 110px); }
+  .ep198-figure figcaption { font-size: 14px; }
+}
