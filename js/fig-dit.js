@@ -12,8 +12,6 @@
   if (!root) return;
 
   const D = 6;
-  const FRAME_SRC = 'assets/img/frames/wm_2.webp';
-  const FRAME_TGT = 'assets/img/frames/wm_3.webp';
 
   /* ---------- Coordinate tables. Two fixed layouts keep type legible on every screen. ---------- */
   const LAYOUT = {
@@ -134,15 +132,13 @@
     // Forecast plane at t.
     const gT = add(gStrip, 'g', { class: 'dit-tgt' });
     add(gT, 'rect', { x: tx(6) - L.fw / 2 - 3.5, y: fTop - 3.5, width: L.fw + 7, height: L.fh + 7, rx: fr + 3.5, class: 'dit-tgt-halo' });
-    const imT = add(gT, 'image', { x: tx(6) - L.fw / 2, y: fTop, width: L.fw, height: L.fh, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#ditClipT)' });
-    imT.setAttribute('href', FRAME_TGT);
+    window.WM.horizonClip.thumbnail(gT, 'tgt', tx(6) - L.fw / 2, fTop, L.fw, L.fh, 'ditClipT');
     add(gT, 'rect', { x: tx(6) - L.fw / 2, y: fTop, width: L.fw, height: L.fh, rx: fr, class: 'dit-tgt-edge' });
     add(gT, 'rect', { x: tx(6) - L.fw / 2, y: fTop, width: L.fw, height: L.fh, rx: fr, class: 'dit-tgt-flash' });
     math(gStrip, tx(6), mathY, 'ô_t', F.math, 'middle', 'is-blue');
     // Source plane at t - h. The group glides along the axis.
     const gS = add(gStrip, 'g', { class: 'dit-src' });
-    const imS = add(gS, 'image', { x: -L.fw / 2, y: fTop, width: L.fw, height: L.fh, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#ditClipS)' });
-    imS.setAttribute('href', FRAME_SRC);
+    window.WM.horizonClip.thumbnail(gS, 'src', -L.fw / 2, fTop, L.fw, L.fh, 'ditClipS');
     add(gS, 'rect', { x: -L.fw / 2, y: fTop, width: L.fw, height: L.fh, rx: fr, class: 'dit-src-edge' });
     math(gS, 0, mathY, 'o_{t−h}', F.math);
     // The jump.
@@ -439,6 +435,7 @@
     if (next === h && !instant) return;
     h = next;
     root.dataset.h = h;
+    window.WM.horizonClip.select(h);
     btns.forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.h === h)));
     seg.sync(!!instant);
     apply();

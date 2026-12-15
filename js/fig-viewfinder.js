@@ -1,64 +1,33 @@
-// Chapter 1. Dual optical viewfinder: the frame the VLA plans from beside the scene at execution time,
-// using the real Franka Research 3 camera frames of the four hardware rollouts, paired with a 60fps
-// optical alignment strip and spring-sliding segmented control.
+// Both panes come from the same decoded video frame. Each DJI offset follows
+// the spacing of the original comparison stills. It is not a latency estimate.
 (function () {
-  const { $, $$, el, row, onVisible, pin, reduced, clamp, smoothstep, enhanceSeg } = window.WM;
+  const { $, $$, el, svg, row, pin, reduced, smoothstep, enhanceSeg, clipPlayer, clipAsset } = window.WM;
   const card = $('#vf');
   if (!card) return;
-  const DIR = 'assets/img/frames/';
-  const M = (v, sub) => `<span class="m">${v}<sub>${sub}</sub></span>`;
-  const MODES = {
-    sync: {
-      file: 'sync', n: 5, rec: '0|Sync', L: (k) => k, R: (k) => k + 1, look: () => 'live',
-      tag: () => `${M('o', 't')} · captured · stalled`,
-      strip: 'Robot stalls during inference', arc: '',
-      out: ['Stalled · scene keeps moving', 'Stalled · scene keeps moving', 'Stalled · scene keeps moving', 'Stalled · ball passes'], tone: 'bad',
-      verdict: 'Sync uses a fresh observation, yet pauses during inference while the ball keeps moving.',
-    },
-    async: {
-      file: 'async', n: 4, rec: '0|NaiveAsync', L: (k) => Math.max(1, k - 1), R: (k) => k, look: (k) => (k > 1 ? 'stale' : 'live'),
-      tag: (k) => (k > 1 ? `${M('o', 't−d')} · stale frame` : `${M('o', '0')} · first frame`),
-      strip: 'Continuous motion on a stale observation', arc: 'planned from a stale observation',
-      out: ['First chunk · no gap yet', 'Scene has moved on', 'Scene has moved on', 'Stale target · grasps behind'], tone: 'bad',
-      verdict: 'Naive Async removes stalls, yet both the observation and initial actions are already stale when execution resumes.',
-    },
-    rtc: {
-      file: 'rtc', n: 4, rec: '0|RTC', L: (k) => Math.max(1, k - 1), R: (k) => k, look: (k) => (k > 1 ? 'stale' : 'live'),
-      tag: (k) => (k > 1 ? `${M('o', 't−d')} · stale frame` : `${M('o', '0')} · first frame`),
-      strip: 'Aligned action boundary, stale observation', arc: 'committed prefix known, observation stale',
-      out: ['First chunk · no gap yet', 'Smooth boundary · stale view', 'Smooth boundary · stale view', 'Stale target · grasps behind'], tone: 'bad',
-      verdict: 'RTC aligns the action boundary to committed actions, yet still lacks a fresh visual observation at execution time.',
-    },
-    wm: {
-      file: 'wm', n: 5, rec: '0|WM4VLA', L: (k) => k, R: (k) => k, look: () => 'forecast',
-      tag: () => `${M('ô', 't')} · 31.3 ms forecast`,
-      strip: 'World-model forecasting precedes VLA inference', arc: 'forecast ô at horizon h',
-      out: ['Aligned at chunk start', 'Aligned approach', 'Aligned grasp', 'Aligned catch · lifts cleanly'], tone: 'good',
-      verdict: 'WM4VLA forecasts both camera views at the next chunk boundary and pairs them with the propagated robot state.',
-    },
+  const plans = {
+    sync:  { marks: [0, 2.6, 5.2, 7.8], origin: 3.1, delta: 2.6, note: 'Sync pauses while the ball keeps moving.' },
+    async: { marks: [0, 3, 5.9, 9], origin: .5, delta: 3, note: 'The robot keeps moving, but the ball has already passed the planned grasp point.' },
+    rtc:   { marks: [0, 2.6, 5.2, 7.8], origin: .5, delta: 2.6, note: 'The action boundary is aligned, but the visual observation is still stale.' },
+    wm:    { marks: [0, 1.1, 2.6, 4.6], note: 'Compare the world model’s forecast with the recorded frame at the same instant.' },
   };
-
-  const STEPS = 4, DWELL = 2250;
-  const scrL = $('#vfL'), scrR = $('#vfR'), strip = $('#vfStrip'), play = $('#vfPlay');
-  const segEl = $('.vf-bar .seg', card);
-  const modeBtns = $$('.vf-bar [data-mode]', card), stepBtns = $$('.vf-steps [data-step]', card);
-  const seg = enhanceSeg(segEl, () => modeBtns.find((b) => b.getAttribute('aria-pressed') === 'true'));
-
-  // Inject subtle continuous step progress hairline above the footer.
-  const prog = el('div', { class: 'vf-progress', 'aria-hidden': 'true' });
-  const progFill = el('span');
-  prog.appendChild(progFill);
-  const foot = $('.vf-foot', card);
-  if (foot) card.insertBefore(prog, foot);
-
-  // Inject HiDPI optical FX canvas onto the alignment strip for live 60fps photon & motion pulses.
+  const methods = {
+    sync: ['Sync', 'Robot stalls during inference', ''],
+    async: ['NaiveAsync', 'Continuous motion on a stale observation', 'planned from a stale observation'],
+    rtc: ['RTC', 'Aligned action boundary, stale observation', 'committed prefix known, observation stale'],
+    wm: ['WM4VLA', 'World-model forecasting precedes VLA inference', 'forecast ô at horizon h']
+  };
+  const strip = $('#vfStrip'), controls = $('#vfPair'), video = $('video', controls);
+  const screens = [$('#vfL'), $('#vfR')];
+  const panels = screens.map(s => $('canvas',s));
+  const modes = $$('.vf-bar button[data-mode]',card), buttons = $$('.vf-steps [data-step]',card);
+  const seg = enhanceSeg($('.vf-bar .seg',card), () => modes.find(b => b.getAttribute('aria-pressed') === 'true'));
+  const leftMeta = $('#vfLMeta'), rightMeta = $('#vfRMeta');
+  let mode, stage = -1, generation = 0, fxClock = 0;
   const track = $('.as-track', strip);
   const fxCanvas = el('canvas', { class: 'as-fx', 'aria-hidden': 'true' });
   if (track) track.appendChild(fxCanvas);
   const ctx = fxCanvas.getContext ? fxCanvas.getContext('2d') : null;
 
-  let mode = 'wm', step = 1, playing = false, loaded = false;
-  let visible = false, fxRaf = 0, fxLast = 0, fxClock = 0.25, dwellMs = 0;
   let cW = 0, cH = 0, dpr = 1;
 
   function resizeFx() {
@@ -166,149 +135,76 @@
       ctx.beginPath(); ctx.moveTo(Math.max(0, rx - 44), yRail); ctx.lineTo(Math.min(cW, rx + 44), yRail); ctx.stroke();
     }
   }
-
-  function paintProgress(frac) {
-    const overall = clamp(((step - 1) + frac) / STEPS);
-    progFill.style.transform = `scaleX(${overall.toFixed(4)})`;
-  }
-
-  function tickLoop(now) {
-    const dt = fxLast ? Math.min(now - fxLast, 64) : 0;
-    fxLast = now;
-    if (!document.hidden) {
-      fxClock += dt / 1000;
-      drawFx();
-      if (playing) {
-        dwellMs += dt;
-        paintProgress(clamp(dwellMs / DWELL));
-        if (dwellMs >= DWELL) {
-          dwellMs = 0;
-          if (step >= STEPS) {
-            stop();
-            paintProgress(1);
-          } else {
-            step++;
-            render(true);
-          }
-        }
-      }
-    }
-    if ((visible || playing) && !reduced && !document.hidden) {
-      fxRaf = requestAnimationFrame(tickLoop);
-    } else {
-      fxRaf = 0;
-    }
-  }
-
-  function syncLoop() {
-    const run = (visible || playing) && !reduced && !document.hidden;
-    if (run && !fxRaf) { fxLast = 0; fxRaf = requestAnimationFrame(tickLoop); }
-    else if (!run && fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = 0; }
-  }
-
-  function swap(screen, src) {
-    const imgs = $$('img', screen), cur = imgs.find((i) => !i.classList.contains('out')), nxt = imgs.find((i) => i !== cur);
-    if (cur.getAttribute('src') === src) return;
-    const show = () => {
-      nxt.classList.remove('out');
-      cur.classList.add('out');
-      nxt.alt = cur.alt; nxt.removeAttribute('aria-hidden');
-      cur.alt = ''; cur.setAttribute('aria-hidden', 'true');
-    };
-    nxt.onload = show; nxt.onerror = show;
-    nxt.src = src;
-    if (nxt.complete && nxt.naturalWidth) { nxt.onload = null; show(); }
-  }
-
-  function render(animateSeg) {
-    const m = MODES[mode], l = m.L(step), r = m.R(step);
-    const modeChanged = card.dataset.mode !== mode;
-    card.dataset.mode = mode; strip.dataset.mode = mode;
-    modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-    seg.sync(!animateSeg);
-    stepBtns.forEach((b) => {
-      if (+b.dataset.step === step) b.setAttribute('aria-current', 'step');
-      else b.removeAttribute('aria-current');
+  function drawPair(src) {
+    const w = (src.videoWidth || src.naturalWidth) / 2, h = src.videoHeight || src.naturalHeight;
+    if (!w || !h) return;
+    panels.forEach((canvas,i) => {
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      canvas.getContext('2d',{alpha:false}).drawImage(src,w*i,0,w,h,0,0,w,h);
     });
-    swap(scrL, `${DIR}${m.file}_${l}.webp`);
-    swap(scrR, `${DIR}${m.file}_${r}.webp`);
-    scrL.dataset.look = m.look(step);
-    $('#vfLTag').innerHTML = m.tag(step);
-    $('#vfLMeta').textContent = `Frame ${l} of ${m.n}`;
-    $('#vfRMeta').textContent = `Frame ${r} of ${m.n}`;
-    const out = $('#vfRTag'), final = step === STEPS;
-    out.dataset.tone = mode === 'wm' ? 'good' : final ? 'bad' : 'idle';
-    out.lastElementChild.textContent = m.out[step - 1];
-    $('#vfStripK').textContent = m.strip;
-    $('#vfArc').textContent = m.arc;
-    const verdict = $('#vfVerdict');
-    if (verdict.textContent !== m.verdict) {
-      verdict.textContent = m.verdict;
-      if (!reduced && modeChanged) {
-        verdict.classList.remove('vf-fade');
-        void verdict.offsetWidth;
-        verdict.classList.add('vf-fade');
-      }
+  }
+  function position(t) {
+    const plan = plans[mode];
+    const i = plan.marks.reduce((last,mark,j) => t + .001 >= mark ? j : last, 0);
+    if (i !== stage) {
+      stage = i;
+      buttons.forEach((b,j) => {
+        if (i===j) b.setAttribute('aria-current','step');
+        else b.removeAttribute('aria-current');
+      });
     }
-    const rec = row('tab-real', m.rec);
-    if (rec) $('#vfRec').textContent = `${(rec.text[0].match(/\d+\/\d+/) || [''])[0]} · ${rec.text[1]} s`;
-    const scan = $('.vf-scan', scrL);
-    scan.classList.remove('go');
-    if (mode === 'wm' && !reduced) { void scan.offsetWidth; scan.classList.add('go'); }
-    if (!playing) paintProgress(step === STEPS ? 1 : 0);
+    if (mode==='wm') {
+      const n = Math.max(0,Math.min(139,Math.round(20*t))) + 64;
+      leftMeta.textContent = rightMeta.textContent = 'F' + n;
+    } else {
+      leftMeta.textContent = (plan.origin + t).toFixed(1) + ' s';
+      rightMeta.textContent = (plan.origin + t + plan.delta).toFixed(1) + ' s';
+    }
+    // The schedule is an explanatory animation that follows the playhead.
+    fxClock = t + .23;
     drawFx();
   }
-
-  function stop() {
-    playing = false; dwellMs = 0;
-    play.dataset.state = 'paused';
-    play.setAttribute('aria-label', 'Play the step sequence');
-    syncLoop();
+  const player = clipPlayer(controls,1,t=>{
+    if (!mode || video.readyState < 2 || video.seeking) return;
+    drawPair(video);
+    position(t);
+  });
+  function setMode(next, initial=false) {
+    if (!plans[next] || next===mode) return;
+    mode=next;
+    const mine = ++generation, isWM = mode==='wm', plan = plans[mode];
+    card.dataset.mode=strip.dataset.mode=mode;
+    modes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+    seg.sync(initial);
+    const [method,title,arc] = methods[mode], rec = row('tab-real','0|'+method);
+    if (rec) $('#vfRec').textContent = (rec.text[0].match(/\d+\/\d+/)||[''])[0] + ' · ' + rec.text[1] + ' s';
+    $('#vfStripK').textContent=title;
+    $('#vfArc').textContent=arc;
+    $('#vfVerdict').textContent=plan.note;
+    $('#vfSource').textContent=isWM ? 'EP121 · Offline forecast and recording' : 'Timing illustration · Sampled camera times, not measured latency';
+    $('#vfLeftCaption').textContent=isWM ? 'World model forecast' : 'Earlier camera view';
+    $('#vfRightCaption').textContent=isWM ? 'Ground truth' : 'Later camera view';
+    $('#vfLTag').textContent=isWM ? 'Forecast' : mode==='sync' ? 'Captured' : 'Stale observation';
+    $('#vfRTag').textContent=isWM ? 'Recorded' : 'Execution';
+    screens[0].dataset.look=isWM ? 'forecast' : 'stale';
+    panels[0].setAttribute('aria-label',isWM ? 'Predicted front camera frame' : 'Earlier view from the '+method+' recording');
+    panels[1].setAttribute('aria-label',isWM ? 'Recorded front camera frame' : 'Later view from the '+method+' recording');
+    const image = new Image();
+    image.onload = () => { if (generation===mine && video.readyState<2) drawPair(image); };
+    image.src = clipAsset(mode+'.webp');
+    player.load(mode);
+    position(0);
   }
-  function start() {
-    if (step >= STEPS) { step = 1; render(true); }
-    playing = true; dwellMs = 0;
-    play.dataset.state = 'playing';
-    play.setAttribute('aria-label', 'Pause the step sequence');
-    paintProgress(0);
-    syncLoop();
+  function jump(index) {
+    player.seek(plans[mode].marks[index]);
   }
-  function preload() {
-    if (loaded) return; loaded = true;
-    Object.values(MODES).forEach((m) => {
-      for (let i = 1; i <= m.n; i++) { const im = new Image(); im.src = `${DIR}${m.file}_${i}.webp`; }
-    });
-  }
-
-  modeBtns.forEach((b) => b.addEventListener('click', () => {
-    preload(); mode = b.dataset.mode; dwellMs = 0;
-    if (reduced) { stop(); step = STEPS; render(false); }
-    else { step = 1; render(true); start(); }
-  }));
-  stepBtns.forEach((b) => b.addEventListener('click', () => {
-    preload(); stop(); step = +b.dataset.step; render(true);
-    paintProgress(step === STEPS ? 1 : 0);
-  }));
-  play.addEventListener('click', () => { preload(); if (playing) stop(); else start(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); syncLoop(); });
-
-  if (typeof IntersectionObserver === 'function') {
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; syncLoop(); }, { threshold: 0.05 }).observe(card);
-  }
-  let roRaf = 0;
-  const qResize = () => { if (!roRaf) roRaf = requestAnimationFrame(() => { roRaf = 0; resizeFx(); }); };
-  if (typeof ResizeObserver === 'function' && track) new ResizeObserver(qResize).observe(track);
-  else addEventListener('resize', qResize, { passive: true });
+  modes.forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  buttons.forEach((b,i)=>b.addEventListener('click',()=>jump(i)));
+  if ('ResizeObserver' in window) new ResizeObserver(resizeFx).observe(track);
+  else window.addEventListener('resize', resizeFx);
+  const pinned = pin('vf');
+  const [first, k] = (pinned||'wm,1').split(',');
+  setMode(plans[first] ? first : 'wm',true);
+  if (pinned) { player.freeze(); jump(Math.max(0,Math.min(3,(Number(k)||1)-1))); }
   resizeFx();
-
-  const p = pin('vf');
-  if (p) {
-    const [pm, pk] = p.split(',');
-    if (MODES[pm]) mode = pm;
-    step = Math.max(1, Math.min(STEPS, +pk || 1));
-    render(false);
-  } else {
-    render(false);
-    onVisible(card, () => { preload(); if (reduced) { step = STEPS; render(false); } else start(); });
-  }
 })();
