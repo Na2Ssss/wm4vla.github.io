@@ -329,8 +329,52 @@
         </header>
 
         <figure id="execution-replay" class="ep198-figure">
-          <div class="ep198-box">
-            <iframe title="WM4VLA execution-aligned inference, interactive diagram" src="assets/ep198/index.html" loading="lazy" allow="fullscreen *" allowfullscreen></iframe>
+          <div class="ep-motion" tabindex="0" role="group" aria-label="Execution-aligned inference" aria-describedby="ep-help" aria-keyshortcuts="Space ArrowLeft ArrowRight M F">
+            <span id="ep-help" class="sr-only">Click or press Space to pause and resume. Use the arrow keys to step, M for music and F for full screen.</span>
+            <div class="ep-layout">
+              <div class="ep-time">
+                <div class="ep-tick"><i>t<sub>1</sub></i><span></span></div>
+                <div class="ep-tick"><i>t<sub>2</sub></i><span></span></div>
+                <div class="ep-tick"><i>t<sub>3</sub></i><span></span></div>
+                <div class="ep-elapsed"></div><div class="ep-future"></div>
+                <div class="ep-cursor ep-beacon"></div>
+              </div>
+              <div class="ep-columns">
+                <section class="ep-step" aria-label="First action chunk">
+                  <div class="ep-execution">
+                    <div class="ep-chunk"><span class="ep-beacon"></span>CHUNK <span class="ep-number"></span></div>
+                    <div class="ep-heading"><span></span><span></span></div>
+                    <div class="ep-progress" aria-hidden="true"></div>
+                    <span class="ep-seconds"></span>
+                    <div class="ep-wait"><span></span>Waiting for forecast</div>
+                    <div class="ep-window ep-camera"><img alt="Robot executing on the conveyor"><img alt=""></div>
+                    <div class="ep-running"></div>
+                  </div>
+                  <div class="ep-horizon">Forecast horizon <i>h</i><span>= 8 steps</span></div>
+                  <div class="ep-observation">
+                    <span class="ep-label">Observation</span>
+                    <i>o<sub>t<sub>2</sub>−h</sub></i><span class="ep-lag">−100 ms</span>
+                    <div class="ep-window ep-input"><img alt="Input observation"><span class="ep-id"></span></div>
+                  </div>
+                  <div class="ep-prefix">Action prefix <i>M<sub>t<sub>2</sub>,h</sub></i><div class="ep-bars" aria-hidden="true"></div></div>
+                  <div class="ep-branch"></div>
+                  <div class="ep-wm">World Model</div>
+                  <div class="ep-solving"></div>
+                  <div class="ep-forecast">
+                    <span>Predicted <i class="ep-hat">o<sub>t<sub>2</sub></sub></i></span>
+                    <div class="ep-window ep-result"><img alt="World model forecast"><span class="ep-scan"></span></div>
+                  </div>
+                  <div class="ep-state">State <i class="ep-tilde">s<sub>t<sub>2</sub></sub></i></div>
+                  <div class="ep-vla">VLA</div>
+                  <div class="ep-action">Action <i>U<sub>t<sub>2</sub></sub></i><div class="ep-bars" aria-hidden="true"></div></div>
+                  <svg class="ep-links" viewBox="0 0 898 1080" aria-hidden="true" fill="none"></svg>
+                  <div class="ep-ready ep-beacon"></div>
+                </section>
+              </div>
+              <div class="ep-tracer"><span class="ep-beacon"></span></div>
+              <div class="ep-window ep-handoff"><img alt="Forecast handed off to the next chunk"></div>
+            </div>
+            <button class="ep-retry" hidden type="button">Retry animation</button>
           </div>
           <figcaption><b>Figure 2 · Execution-aligned inference.</b> While the robot executes one action chunk, the world model forecasts the next starting image and the VLA plans the next chunk. This teleoperation replay uses offline predictions and illustrative timing.</figcaption>
         </figure>
@@ -1072,6 +1116,8 @@
   <script src="js/hero-scene.js"></script>
   <script src="js/video-demos.js"></script>
   <script src="js/fig-viewfinder.js"></script>
+  <script src="assets/ep198/timeline.js"></script>
+  <script src="js/fig-execution.js"></script>
   <script src="js/fig-coupling.js"></script>
   <script src="js/fig-dit.js"></script>
   <script src="js/fig-modularity.js"></script>
