@@ -90,13 +90,26 @@ sub, sup { font-size: .68em; line-height: 0; }
 }
 
 /* ───────── Hero ───────── */
-.hero { --hero-pos: 62; position: relative; min-height: max(100svh, 700px); display: flex; align-items: stretch; background: var(--night); color: #fff; overflow: hidden; isolation: isolate; }
-.hero-media { position: absolute; inset: 0; z-index: -2; translate: 0 var(--hero-y, 0px); transform-origin: 72% 62%; animation: heroZoom 26s ease-in-out infinite alternate; will-change: transform, translate; }
-.hero[data-motion="paused"] .hero-media { animation-play-state: paused; }
-@keyframes heroZoom { from { transform: scale(1); } to { transform: scale(1.045); } }
-.hero-img { width: 100%; height: 100%; object-fit: cover; object-position: calc(var(--hero-pos) * 1%) 50%; }
-.hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.hero-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10, 12, 18, .82) 0%, rgba(10, 12, 18, .58) 32%, rgba(10, 12, 18, 0) 58%), linear-gradient(180deg, rgba(10, 12, 18, .5) 0%, rgba(10, 12, 18, 0) 22%, rgba(10, 12, 18, 0) 78%, rgba(10, 12, 18, .55) 100%); }
+.hero { position: relative; min-height: max(100svh, 700px); display: flex; align-items: stretch; background: var(--night); color: #fff; overflow: hidden; isolation: isolate; }
+.hero-media {
+  position: absolute; inset: 0 0 0 32%; z-index: -2;
+  translate: 0 var(--hero-y, 0px);
+}
+.hero-video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 48% 50%; }
+.hero-media::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, var(--night), rgb(10 12 18 / .86) 11%, rgb(10 12 18 / .48) 23%, transparent 41%),
+              radial-gradient(ellipse 60% 68% at 52% 54%, transparent 35%, rgb(8 15 26 / .2) 62%, rgb(6 11 17 / .65));
+}
+.hero-shade {
+  position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgb(10 12 18 / .90), rgb(10 12 18 / .72) 9%, transparent 28%, transparent 80%, rgb(10 12 18 / .72));
+}
+.hero-toggle[hidden] { display: none; }
+@media (min-aspect-ratio: 2/1) and (min-width: 1000px) {
+  .hero-media { width: 140svh; left: calc(67% - 70svh); right: auto; }
+  .hero-media::after { background: radial-gradient(ellipse 50% 89% at 50% 46%, transparent 42%, var(--night)); }
+}
 /* Copy is anchored to the left studio margin in three beats: venue and name, pitch and actions, then credits on the floor of the frame. */
 .hero-head { width: 100%; display: flex; flex-direction: column; padding: 112px var(--hero-pad) clamp(36px, 5.6vh, 64px); will-change: transform, opacity; }
 .hero-lead { margin-block: auto; padding-bottom: clamp(0px, 3vh, 40px); max-width: min(640px, 37vw); }
@@ -167,9 +180,13 @@ sub, sup { font-size: .68em; line-height: 0; }
 .scroll-cue span { position: absolute; left: 50%; top: 8px; width: 3px; height: 8px; margin-left: -1.5px; border-radius: 2px; background: #fff; animation: cue 2.2s var(--ease) infinite; }
 @keyframes cue { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
 @media (max-width: 999px) {
-  .hero { --hero-pos: 90; display: block; min-height: 0; }
-  .hero-media { position: relative; height: min(52svh, 78vw); min-height: 260px; z-index: 0; animation: none; }
-  .hero-shade { inset: 0 0 auto 0; height: min(52svh, 78vw); min-height: 260px; z-index: 1; background: linear-gradient(180deg, rgba(10, 12, 18, .55) 0%, rgba(10, 12, 18, 0) 26%, rgba(10, 12, 18, 0) 62%, var(--night) 100%); }
+  .hero { --film-height: clamp(280px, 81vw, 690px); display: block; min-height: 0; }
+  .hero-media { position: relative; inset: auto; height: var(--film-height); z-index: 0; }
+  .hero-media::after { display: none; }
+  .hero-shade {
+    inset: 0 0 auto; height: var(--film-height); z-index: 1;
+    background: linear-gradient(180deg, rgb(10 12 18 / .86), transparent 31%, transparent 79%, var(--night) 99%);
+  }
   .hero-head { position: relative; z-index: 2; display: block; margin-top: -44px; padding: 0 var(--pad) 72px; }
   .hero-lead, .hero-credits { max-width: 640px; }
   .hero-lead { padding-bottom: 0; }
@@ -177,9 +194,8 @@ sub, sup { font-size: .68em; line-height: 0; }
   .cta-row { max-width: none; }
   .hero-toggle { right: var(--pad); }
   .scroll-cue { display: none; }
-  .hero-toggle { top: calc(min(52svh, 78vw) - 64px); bottom: auto; z-index: 3; }
+  .hero-toggle { top: calc(var(--film-height) - 96px); bottom: auto; z-index: 3; }
 }
-@media (max-width: 999px) and (max-height: 500px) { .hero-toggle { top: 200px; } }
 
 /* ───────── Sections and type ───────── */
 .sec { padding: clamp(84px, 11vw, 168px) 0; position: relative; }
@@ -881,7 +897,6 @@ table.data td.rs { vertical-align: middle; border-right: 1px solid rgba(0, 0, 0,
   #vfR .vf-pill.meta { bottom: auto; top: clamp(10px, 8.6%, 32px); }
   .pairs button b { font-size: 12.5px; }
 }
-@media (max-width: 999px) { .hero-toggle { top: calc(min(52svh, 78vw) - 104px); } }
 .vf figcaption { display: grid; gap: 7px; }
 .vf-stage { align-items: end; }
 @media (max-width: 380px) { .vf-bar .seg button { padding: 0 9px; font-size: 13px; } }

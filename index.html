@@ -13,7 +13,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/manrope-latin-wght.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/inter-latin-wght.woff2" crossorigin />
-  <link rel="preload" as="image" href="assets/img/hero-cover.webp" fetchpriority="high" />
+  <link rel="preload" as="image" href="assets/video/tennis.webp" fetchpriority="high" />
   <link rel="stylesheet" href="css/styles.css" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -78,11 +78,12 @@
   </header>
 
   <main id="main">
-    <!-- Hero: the dark-studio photograph as a full-bleed cover with the pixel-registered optical overlay. -->
-    <header class="hero" id="top" data-motion="playing">
+    <!-- Hero: recorded tennis pick-and-place. -->
+    <header class="hero" id="top" data-motion="paused">
       <div class="hero-media" aria-hidden="true">
-        <img class="hero-img" src="assets/img/hero-cover.webp" width="1920" height="1080" alt="" fetchpriority="high" decoding="async" />
-        <canvas class="hero-canvas" id="heroCanvas"></canvas>
+        <video class="hero-video" id="heroVideo" width="2016" height="1440"
+               muted loop playsinline preload="none" poster="assets/video/tennis.webp"
+               data-large="assets/video/tennis.mp4" data-small="assets/video/tennis-small.mp4"></video>
       </div>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-head">
@@ -162,7 +163,7 @@
         <p class="affil-notes"><span>* Equal contribution</span><span>† Corresponding authors</span></p>
         </div>
       </div>
-      <button class="hero-toggle" type="button" id="heroToggle" aria-label="Pause the cover animation">
+      <button class="hero-toggle" type="button" id="heroToggle" aria-label="Play the cover video" aria-controls="heroVideo" hidden>
         <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.8-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7Z" fill="currentColor"/></svg>
         <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></svg>
       </button>
