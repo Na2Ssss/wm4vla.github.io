@@ -199,7 +199,7 @@
         <header class="head rv">
           <p class="eyebrow"><b>Chapter 1</b>Observation-Execution Misalignment</p>
           <h2 class="h2" id="vg-title">Continuous motion does not fix stale perception.</h2>
-          <p class="lede">Four real-world conveyor-picking rollouts on a Franka Research&nbsp;3 compare the planning observation passed to the VLA against the physical scene at execution time.</p>
+          <p class="lede">Watch a Franka Research&nbsp;3 reach for a moving tennis ball. The front and wrist cameras show the same moment from two angles.</p>
         </header>
 
         <div class="card vf-card rv" id="vf" data-mode="wm">
@@ -210,28 +210,34 @@
               <button type="button" data-mode="rtc" aria-pressed="false">RTC</button>
               <button type="button" class="accent" data-mode="wm" aria-pressed="true">WM4VLA</button>
             </div>
-            <p class="vf-rec"><span>Real-world result</span><b id="vfRec">31/50 · 18.04 s</b></p>
+            <p class="vf-rec"><span>Paper result</span><b id="vfRec">31/50 · 18.04 s</b></p>
           </div>
 
           <div class="film vf-pair" id="vfPair">
             <video class="film-stream" muted playsinline loop preload="none" aria-hidden="true"></video>
             <div class="vf-stage film-surface">
               <figure class="vf">
-                <figcaption><span>Planning observation</span><b id="vfLeftCaption"></b></figcaption>
+                <figcaption><b>Front camera</b><span id="vfLMeta">0.0 s</span></figcaption>
                 <div class="vf-screen" id="vfL">
-                  <canvas role="img" width="550" height="396"></canvas>
+                  <canvas role="img" width="832" height="600"></canvas>
+                  <button type="button" hidden class="vf-ahead" title="Compare forecast with recording" aria-haspopup="dialog">
+                    <span>WM <b></b></span>
+                    <canvas width="544" height="392" aria-hidden="true"></canvas>
+                    <i aria-hidden="true"></i>
+                  </button>
                   <i class="rt tl"></i><i class="rt tr"></i><i class="rt bl"></i><i class="rt br"></i>
-                  <span class="vf-pill tag" id="vfLTag">Forecast</span>
-                  <span class="vf-pill meta" id="vfLMeta"></span>
                 </div>
               </figure>
               <figure class="vf">
-                <figcaption><span>Execution time</span><b id="vfRightCaption"></b></figcaption>
+                <figcaption><b>Wrist camera</b><span id="vfRMeta">0.0 s</span></figcaption>
                 <div class="vf-screen" id="vfR">
-                  <canvas role="img" width="550" height="396"></canvas>
+                  <canvas role="img" width="832" height="600"></canvas>
+                  <button type="button" hidden class="vf-ahead" title="Compare forecast with recording" aria-haspopup="dialog">
+                    <span>WM <b></b></span>
+                    <canvas width="544" height="392" aria-hidden="true"></canvas>
+                    <i aria-hidden="true"></i>
+                  </button>
                   <i class="rt tl"></i><i class="rt tr"></i><i class="rt bl"></i><i class="rt br"></i>
-                  <span class="vf-pill tag" id="vfRTag">Recorded</span>
-                  <span class="vf-pill meta" id="vfRMeta"></span>
                 </div>
               </figure>
             </div>
@@ -261,6 +267,27 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M9 21H3v-6m12 6h6v-6"/></svg>
               </button>
             </div>
+            <dialog id="vfCompare" aria-labelledby="vfDetailTime">
+              <article>
+                <header>
+                  <h3 id="vfDetailTime">Forecast comparison</h3>
+                  <div>
+                    <button type="button" data-camera="front" aria-pressed="true">Front</button>
+                    <button type="button" data-camera="wrist" aria-pressed="false">Wrist</button>
+                    <button type="button" id="vfClose" aria-label="Close comparison">×</button>
+                  </div>
+                </header>
+                <div class="vf-details">
+                  <figure><figcaption id="vfForecastSource">WM forecast</figcaption><canvas role="img" aria-label="Predicted frame" width="544" height="392"></canvas></figure>
+                  <figure><figcaption>Recorded frame</figcaption><canvas role="img" aria-label="Actual camera frame" width="544" height="392"></canvas></figure>
+                </div>
+                <footer>
+                  <button type="button" id="vfPrev">← Previous</button>
+                  <span id="vfDetailIndex" aria-live="polite"></span>
+                  <button type="button" id="vfNext">Next →</button>
+                </footer>
+              </article>
+            </dialog>
             <p class="film-status" role="status" hidden>Video unavailable. Press play to retry.</p>
           </div>
 
@@ -279,7 +306,7 @@
 
           <div class="vf-foot">
             <p class="vf-verdict" id="vfVerdict" aria-live="polite"></p>
-            <span id="vfSource" class="vf-source"></span>
+            <span id="vfSource" class="vf-source">Synchronized views · 30 fps</span>
           </div>
         </div>
 

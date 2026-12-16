@@ -111,8 +111,8 @@
     });
     document.addEventListener('fullscreenchange', updateFullscreen);
     document.addEventListener('visibilitychange', sync);
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting;
       sync();
     }).observe(box);
     button();

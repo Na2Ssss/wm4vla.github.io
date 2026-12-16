@@ -1,20 +1,19 @@
-// Both panes come from the same decoded video frame. Each DJI offset follows
-// the spacing of the original comparison stills. It is not a latency estimate.
+// Both cameras share a single video timebase. Each pane displays one half of a decoded frame.
 (function () {
-  const { $, $$, el, svg, row, pin, reduced, smoothstep, enhanceSeg, clipPlayer, clipAsset } = window.WM;
+  const { $, $$, el, row, pin, smoothstep, enhanceSeg, clipPlayer, clipAsset } = window.WM;
   const card = $('#vf');
   if (!card) return;
   const plans = {
-    sync:  { marks: [0, 2.6, 5.2, 7.8], origin: 3.1, delta: 2.6, note: 'Sync pauses while the ball keeps moving.' },
-    async: { marks: [0, 3, 5.9, 9], origin: .5, delta: 3, note: 'The robot keeps moving, but the ball has already passed the planned grasp point.' },
-    rtc:   { marks: [0, 2.6, 5.2, 7.8], origin: .5, delta: 2.6, note: 'The action boundary is aligned, but the visual observation is still stale.' },
-    wm:    { marks: [0, 1.1, 2.6, 4.6], note: 'Compare the world model’s forecast with the recorded frame at the same instant.' },
+    sync:  { marks: [0, 4.6, 8.8, 14.8], note: 'The arm pauses between action chunks while the ball keeps moving.' },
+    async: { marks: [0, 3.5, 6.8, 9.9], note: 'The arm keeps moving, but the ball slips past the fingertips.' },
+    rtc:   { marks: [0, 4.2, 8.4, 13.6], note: 'The gripper closes and lifts while the ball stays on the conveyor.' },
+    wm:    { marks: [0, 209/30, 391/30, 581/30], note: 'The gripper lifts the ball off the conveyor and releases it into the bowl.' },
   };
   const methods = {
     sync: ['Sync', 'Robot stalls during inference', ''],
     async: ['NaiveAsync', 'Continuous motion on a stale observation', 'planned from a stale observation'],
     rtc: ['RTC', 'Aligned action boundary, stale observation', 'committed prefix known, observation stale'],
-    wm: ['WM4VLA', 'World-model forecasting precedes VLA inference', 'forecast ô at horizon h']
+    wm: ['WM4VLA', 'World-model forecasting precedes VLA inference', 'Forecast at t']
   };
   const strip = $('#vfStrip'), controls = $('#vfPair'), video = $('video', controls);
   const screens = [$('#vfL'), $('#vfR')];
@@ -53,50 +52,7 @@
     const t = fxClock;
 
     if (mode === 'wm') {
-      // Luminous Horizon Blue photon comet arcing cleanly from observation time to execution boundary.
-      const cycle = (t * 0.56) % 1;
-      const u = smoothstep(cycle / 0.66);
-      const alive = cycle < 0.74 ? Math.min(1, cycle / 0.06, (0.74 - cycle) / 0.1) : 0;
-      const yBase = 39, yCtrl = -22, xMid = (xObs + xExec) * 0.5;
-      if (alive > 0.01) {
-        ctx.lineCap = 'round';
-        const N = 18, tail = 0.32;
-        for (let i = 0; i < N; i++) {
-          const a = Math.max(0, u - tail * (1 - i / N));
-          const b = Math.max(0, u - tail * (1 - (i + 1) / N));
-          if (b <= a) continue;
-          const [x1, y1] = quadPt(xObs, yBase, xMid, yCtrl, xExec, yBase, a);
-          const [x2, y2] = quadPt(xObs, yBase, xMid, yCtrl, xExec, yBase, b);
-          const w = (i + 1) / N;
-          ctx.strokeStyle = `rgba(0, 113, 227, ${(0.72 * w * w * alive).toFixed(3)})`;
-          ctx.lineWidth = 1.4 + 2.2 * w;
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        }
-        const [hx, hy] = quadPt(xObs, yBase, xMid, yCtrl, xExec, yBase, u);
-        const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 11);
-        g.addColorStop(0, `rgba(255, 255, 255, ${(0.95 * alive).toFixed(3)})`);
-        g.addColorStop(0.32, `rgba(0, 113, 227, ${(0.85 * alive).toFixed(3)})`);
-        g.addColorStop(1, 'rgba(0, 113, 227, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(hx, hy, 11, 0, Math.PI * 2); ctx.fill();
-      }
-      // Crisp landing ripple ring at the execution boundary dot.
-      if (cycle > 0.60 && cycle < 0.98) {
-        const lf = (cycle - 0.60) / 0.38;
-        const alpha = Math.sin(lf * Math.PI) * 0.55;
-        ctx.strokeStyle = `rgba(0, 113, 227, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(xExec, yRail, 6 + 14 * smoothstep(lf), 0, Math.PI * 2); ctx.stroke();
-      }
-      // Smooth laminar blue wave gliding continuously along the robot-motion rail.
-      const rx = ((t * 0.32) % 1) * cW;
-      const rg = ctx.createLinearGradient(rx - 52, yRail, rx + 52, yRail);
-      rg.addColorStop(0, 'rgba(0, 113, 227, 0)');
-      rg.addColorStop(0.5, 'rgba(0, 113, 227, 0.72)');
-      rg.addColorStop(1, 'rgba(0, 113, 227, 0)');
-      ctx.strokeStyle = rg;
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(Math.max(0, rx - 52), yRail); ctx.lineTo(Math.min(cW, rx + 52), yRail); ctx.stroke();
+      drawWM();
     } else if (mode === 'sync') {
       // Robot pauses at observation time while a warm terracotta stall ring pulses at xObs.
       const pulse = (t * 0.72) % 1;
@@ -135,6 +91,191 @@
       ctx.beginPath(); ctx.moveTo(Math.max(0, rx - 44), yRail); ctx.lineTo(Math.min(cW, rx + 44), yRail); ctx.stroke();
     }
   }
+  // One row per handoff in wm.mp4. Both cameras share the same 30 fps clock.
+  // [input frame, target frame, frames per slow-motion step, hold length]
+  const edits = [
+    [3, 15, 2, 4],
+    [27, 39, 2, 4],
+    [51, 63, 2, 4],
+    [75, 87, 2, 4],
+    [99, 111, 2, 4],
+    [123, 135, 2, 4],
+    [147, 159, 2, 4],
+    [169, 182, 2, 4],
+    [193, 205, 3, 8],
+    [219, 231, 3, 8],
+    [243, 255, 3, 8],
+    [267, 279, 2, 4],
+    [291, 303, 2, 4],
+    [315, 327, 3, 8],
+    [337, 349, 3, 8],
+    [361, 373, 2, 4],
+    [385, 397, 2, 4],
+    [410, 423, 2, 4],
+    [433, 445, 2, 4],
+    [457, 469, 2, 4],
+  ];
+  // Recover the recording clock from the edit, so the camera and forecast
+  // timestamps stay comparable while the playback scrubber tracks the MP4.
+  const originalFrames = [];
+  function appendUntil(stop, copies) {
+    const first = originalFrames.length ? originalFrames[originalFrames.length-1]+1 : 0;
+    for (let f=first; f<stop; f++) {
+      for (let i=0; i<copies; i++) originalFrames.push(f);
+    }
+  }
+  const cues = edits.map(([source, target, copies, hold]) => {
+    appendUntil(source, 1);
+    const wm = originalFrames.length;
+    appendUntil(target, copies);
+    const landing = originalFrames.length;
+    appendUntil(target+1, hold);
+    // Illustrative planning begins after three source frames. Fade out
+    // across the first three frames after the hold.
+    return {source, target, wm, vla:wm+3*copies, landing, end:originalFrames.length+3};
+  });
+  appendUntil(484, 1);
+  function inspectAtPlayhead(){
+    if (mode!=='wm') return;
+    player.freeze();
+    selectedView=0;
+    inspecting=cue>=0 ? cue : cues.reduce((a,c,i)=>Math.abs(c.landing-activeFrame)<Math.abs(cues[a].landing-activeFrame)?i:a,0);
+    renderCompare();
+    compare.showModal();
+  }
+  const tileW = 544, tileH = 392;
+  const previews = $$('.vf-ahead', controls);
+  const compare = $('#vfCompare', controls);
+  const roles = ['front','wrist'];
+  const maps = {};
+  let cue = -1, activeFrame = 0, inspecting = -1, selectedView = 0;
+  function getMap(kind,view) {
+    const id = kind + '-' + roles[view];
+    if (!maps[id]) {
+      const sheet = new Image();
+      maps[id] = sheet;
+      sheet.onload = () => {
+        if (mode==='wm' && kind==='prediction') paintCues(activeFrame, true);
+        if (compare.open) renderCompare();
+      };
+      sheet.onerror = () => {
+        if (compare.open) $('#vfDetailTime').textContent='Frame unavailable';
+      };
+      sheet.src = clipAsset(id+'.webp');
+    }
+    return maps[id];
+  }
+  function paintTile(canvas,sheet,index) {
+    if (!sheet.naturalWidth) return false;
+    canvas.getContext('2d',{alpha:false}).drawImage(sheet,
+      (index%4)*tileW, Math.floor(index/4)*tileH,tileW,tileH,0,0,tileW,tileH);
+    return true;
+  }
+  const clamp01=x=>Math.min(1,Math.max(0,x));
+  const phaseName={run:'Executing',wm:'WM forecasting',vla:'VLA planning',handoff:'Action handoff'};
+  let progress=0, arcProgress=0, pointX=0, landing=0, sourceFrame=0;
+  function paintCues(frame,force=false) {
+    if (mode!=='wm') {
+      previews.forEach(b=>b.hidden=true);
+      cue=-1;
+      delete strip.dataset.phase;
+      delete card.dataset.phase;
+      return;
+    }
+    activeFrame=frame;
+    sourceFrame=originalFrames[frame];
+    const next=cues.findIndex(c=>frame<c.end);
+    const c=cues[next];
+    const startOfGap=next>0?cues[next-1].end:0;
+    const phase=(!c || frame<c.wm)?'run':frame<c.vla?'wm':frame<c.landing?'vla':'handoff';
+    const index=(phase==='vla'||phase==='handoff')?next:-1;
+    const changed=index!==cue;
+    cue=index;
+    strip.dataset.phase=card.dataset.phase=phase;
+    const header=phaseName[phase];
+    if ($('#vfStripK').textContent!==header) $('#vfStripK').textContent=header;
+    progress=phase==='wm'?(frame-c.wm)/(c.vla-c.wm):phase==='vla'?(frame-c.vla)/(c.landing-c.vla):0;
+    arcProgress=phase==='wm'?progress*.27:phase==='vla' ? .27+progress*.73:phase==='handoff'?1:0;
+    landing=phase==='handoff'?(frame-c.landing)/(c.end-c.landing):0;
+    if (!c) pointX=.72+.28*clamp01((frame-cues[cues.length-1].end+3)/(originalFrames.length-cues[cues.length-1].end+3));
+    else if(phase==='run') pointX=.22*clamp01((frame-startOfGap)/(c.wm-startOfGap));
+    else pointX=.22+arcProgress*.50;
+    strip.style.setProperty('--wmDone', (phase==='wm'?progress*100:phase==='run'?0:100)+'%');
+    strip.style.setProperty('--vlaDone', (phase==='vla'?progress*100:phase==='handoff'?100:0)+'%');
+    if (index<0) {previews.forEach(b=>b.hidden=true);return}
+    const time=(c.target/30).toFixed(2)+' s';
+    const opacity=reducedMotion?1:Math.min(.52+.24*(frame-c.vla),1,clamp01((c.end-frame)/4));
+    previews.forEach((button,view)=>{
+      button.style.opacity=opacity;
+      button.style.transform='translateY('+((1-opacity)*-7)+'px)';
+      $('i',button).style.transform='scaleX('+(phase==='handoff'?1:progress)+')';
+      if (!changed && !force) return;
+      button.hidden=!paintTile($('canvas',button),getMap('prediction',view),index);
+      button.dataset.request=String(index+1);
+      $('b',button).textContent=time;
+      button.setAttribute('aria-label','Compare '+roles[view]+' forecast with recording at '+time);
+    });
+  }
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function drawWM() {
+    const x=cW*pointX, y=79, radius=5;
+    const hit=strip.dataset.phase==='handoff';
+    ctx.fillStyle=hit?'#00836d':'#0071e3';
+    ctx.beginPath();ctx.arc(x,y,radius+1,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    if(hit){
+      ctx.beginPath();ctx.arc(x,y,7+9*landing,0,Math.PI*2);
+      ctx.strokeStyle='rgba(0,131,109,'+(1-landing)+')';ctx.stroke();
+    }
+    if(arcProgress>0 && arcProgress<1){
+      const angle=Math.PI*(1-arcProgress);
+      const px=cW*(.47+.25*Math.cos(angle)), py=38-30*Math.sin(angle);
+      if(arcProgress<.36 || arcProgress>.64){
+        ctx.fillStyle='#0071e3';ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fill();
+      }
+    }
+  }
+  function renderCompare() {
+    const target=cues[inspecting].target;
+    $('#vfForecastSource').textContent='WM forecast from '+(cues[inspecting].source/30).toFixed(2)+' s';
+    const title=selectedView===0 ? 'Front camera' : 'Wrist camera';
+    $('#vfDetailTime').textContent=title+'  ·  '+(target/30).toFixed(2)+' s';
+    $('#vfDetailIndex').textContent=(inspecting+1)+' / '+cues.length;
+    $('#vfPrev').disabled=inspecting===0;
+    $('#vfNext').disabled=inspecting===cues.length-1;
+    $$('#vfCompare [data-camera]').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selectedView)));
+    const canvases=$$('canvas',compare);
+    ['prediction','reference'].forEach((kind,i)=>{
+      const tile=canvases[i];
+      tile.style.visibility=paintTile(tile,getMap(kind,selectedView),inspecting)?'visible':'hidden';
+    });
+  }
+  function stepDetail(delta) {
+    inspecting=Math.max(0,Math.min(cues.length-1,inspecting+delta));
+    renderCompare();
+  }
+  previews.forEach((button,view)=>button.addEventListener('click',ev=>{
+    ev.stopPropagation();
+    if (cue<0 || mode!=='wm') return;
+    player.freeze();
+    selectedView=view;
+    inspecting=cue;
+    renderCompare();
+    compare.showModal();
+  }));
+  $$('#vfCompare [data-camera]').forEach((button,i)=>button.onclick=()=>{
+    selectedView=i;renderCompare();
+  });
+  $('#vfPrev').onclick=()=>stepDetail(-1);
+  $('#vfNext').onclick=()=>stepDetail(1);
+  $('#vfClose').onclick=()=>compare.close();
+  compare.addEventListener('click',ev=>{if(ev.target===compare) compare.close()});
+  compare.addEventListener('keydown',ev=>{
+    if (ev.key==='ArrowLeft'||ev.key==='ArrowRight') {
+      ev.preventDefault();stepDetail(ev.key==='ArrowLeft'?-1:1);
+    }
+  });
+
   function drawPair(src) {
     const w = (src.videoWidth || src.naturalWidth) / 2, h = src.videoHeight || src.naturalHeight;
     if (!w || !h) return;
@@ -144,6 +285,7 @@
     });
   }
   function position(t) {
+    paintCues(Math.min(originalFrames.length-1,Math.max(0,Math.floor(t*30+.002))));
     const plan = plans[mode];
     const i = plan.marks.reduce((last,mark,j) => t + .001 >= mark ? j : last, 0);
     if (i !== stage) {
@@ -153,13 +295,7 @@
         else b.removeAttribute('aria-current');
       });
     }
-    if (mode==='wm') {
-      const n = Math.max(0,Math.min(139,Math.round(20*t))) + 64;
-      leftMeta.textContent = rightMeta.textContent = 'F' + n;
-    } else {
-      leftMeta.textContent = (plan.origin + t).toFixed(1) + ' s';
-      rightMeta.textContent = (plan.origin + t + plan.delta).toFixed(1) + ' s';
-    }
+    leftMeta.textContent = rightMeta.textContent = mode==='wm' ? (sourceFrame/30).toFixed(2)+' s' : t.toFixed(1) + ' s';
     // The schedule is an explanatory animation that follows the playhead.
     fxClock = t + .23;
     drawFx();
@@ -172,7 +308,7 @@
   function setMode(next, initial=false) {
     if (!plans[next] || next===mode) return;
     mode=next;
-    const mine = ++generation, isWM = mode==='wm', plan = plans[mode];
+    const mine = ++generation, plan = plans[mode];
     card.dataset.mode=strip.dataset.mode=mode;
     modes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
     seg.sync(initial);
@@ -181,14 +317,16 @@
     $('#vfStripK').textContent=title;
     $('#vfArc').textContent=arc;
     $('#vfVerdict').textContent=plan.note;
-    $('#vfSource').textContent=isWM ? 'EP121 · Offline forecast and recording' : 'Timing illustration · Sampled camera times, not measured latency';
-    $('#vfLeftCaption').textContent=isWM ? 'World model forecast' : 'Earlier camera view';
-    $('#vfRightCaption').textContent=isWM ? 'Ground truth' : 'Later camera view';
-    $('#vfLTag').textContent=isWM ? 'Forecast' : mode==='sync' ? 'Captured' : 'Stale observation';
-    $('#vfRTag').textContent=isWM ? 'Recorded' : 'Execution';
-    screens[0].dataset.look=isWM ? 'forecast' : 'stale';
-    panels[0].setAttribute('aria-label',isWM ? 'Predicted front camera frame' : 'Earlier view from the '+method+' recording');
-    panels[1].setAttribute('aria-label',isWM ? 'Recorded front camera frame' : 'Later view from the '+method+' recording');
+    const source=$('#vfSource');
+    source.textContent=mode==='wm' ? 'Offline WM · VLA timing illustrated' : 'Synchronized views · 30 fps';
+    if(mode==='wm'){
+      const inspect=el('button',{type:'button',id:'vfInspect','aria-haspopup':'dialog'},'Compare frames ↗');
+      inspect.onclick=inspectAtPlayhead;
+      source.appendChild(inspect);
+      roles.forEach((_,view)=>getMap('prediction',view));
+    }
+    panels[0].setAttribute('aria-label', 'Front camera recording');
+    panels[1].setAttribute('aria-label', 'Wrist camera recording');
     const image = new Image();
     image.onload = () => { if (generation===mine && video.readyState<2) drawPair(image); };
     image.src = clipAsset(mode+'.webp');

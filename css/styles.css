@@ -1430,8 +1430,9 @@ details.more[open] > .more-body { animation: panelIn .42s var(--spring) both; }
 
 /* The two viewfinders display synchronized crops of one decoded frame. */
 .vf-pair .vf-screen canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
-.vf-pair .vf-screen { cursor: pointer; }
-.vf-pair figcaption { margin: 0 0 11px; font-family: var(--display); }
+.vf-pair .vf-screen { cursor: pointer; aspect-ratio: 832 / 600; }
+.vf-pair figcaption { margin: 0 0 11px; font-family: var(--display); display: flex; align-items: baseline; justify-content: space-between; }
+.vf-pair figcaption span { text-transform: none; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--ink-3); }
 .vf-pair figcaption b { font-weight: 600; }
 .vf-pair .vf-pill { pointer-events: none; }
 .vf-pair .vf-pill.meta { top: clamp(10px, 8.6%, 32px); bottom: auto; min-width: 48px; justify-content: center; font-variant-numeric: tabular-nums; }
@@ -1473,4 +1474,77 @@ details.more[open] > .more-body { animation: panelIn .42s var(--spring) both; }
   #vf .vf-rec { width:100%; flex-direction:row; justify-content:space-between; align-items:baseline; }
   #vf .vf-rec span { display:inline; font-size:11px; }
   #vf .vf-rec b { font-size:13px; }
+}
+
+/* One offline forecast per handoff, synchronized to the clip clock. */
+.vf-pair .vf-ahead {
+  position:absolute;z-index:3;top:4.3%;right:3.3%;width:32%;
+  display:block; padding:0; overflow:hidden; cursor:zoom-in;
+  border:2px solid white;border-radius:clamp(7px,1vw,12px);
+  background:#075eb5;box-shadow:0 3px 16px #001b4044;
+}
+#vf .vf-ahead[hidden], #vf:not([data-mode="wm"]) .vf-ahead {display:none}
+.vf-ahead span {display:flex;align-items:center;justify-content:space-between;
+  padding:5px 8px;color:white;font:600 clamp(10px,1vw,12px)/1.2 var(--display)}
+.vf-ahead b {font:500 clamp(9px,.95vw,11px)/1.2 var(--mono);font-variant-numeric:tabular-nums}
+.vf-pair .vf-ahead canvas {display:block;width:100%;height:auto;aspect-ratio:544/392}
+.vf-ahead i {position:absolute;bottom:0;left:0;width:100%;height:3px;background:#36c9ff;transform-origin:left}
+.vf-ahead:focus-visible {outline:3px solid #48b2ff;outline-offset:2px}
+#vfCompare {width:min(1150px,95vw); max-height:94svh; padding:0; margin:auto;border:0;
+  background:white; color:var(--ink);border-radius:20px;box-shadow:0 10px 70px #051d3540}
+#vfCompare::backdrop {background:rgba(3,17,32,.67);backdrop-filter:blur(5px)}
+#vfCompare article {padding:clamp(14px,2.3vw,28px)}
+#vfCompare header,#vfCompare footer {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#vfCompare header {margin:0 0 18px;justify-content:space-between}
+#vfDetailTime {font:650 clamp(16px,2vw,22px)/1.2 var(--display);font-variant-numeric:tabular-nums}
+#vfCompare button {height:36px;min-width:36px;padding:0 12px;background:#eff1f4;border-radius:18px;font:600 13px/1 var(--text)}
+#vfCompare button[aria-pressed="true"] {background:var(--blue);color:white}
+#vfCompare button:disabled {opacity:.45;cursor:default}
+#vfCompare #vfClose {padding:0;font-size:22px}
+#vfCompare .vf-details {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#vfCompare figure {margin:0;min-width:0}
+#vfCompare figcaption {margin-bottom:8px;font:600 15px/1.2 var(--display)}
+#vfCompare figure:first-child figcaption {color:#0565c6}
+#vfCompare canvas {width:100%;height:auto;display:block;aspect-ratio:544/392;border-radius:12px}
+#vfCompare footer {margin-top:18px;justify-content:center;font:500 13px var(--mono)}
+#vfCompare #vfDetailIndex {min-width:68px;text-align:center}
+@media(max-width:660px){
+ .vf-pair .vf-ahead {width:34%;border-width:1.5px}
+ .vf-ahead span{padding:3px 5px}
+ #vfCompare header{margin-bottom:12px}
+ #vfCompare .vf-details{grid-template-columns:1fr;gap:10px}
+ #vfCompare canvas{object-fit:contain;max-height:30svh}
+ #vfCompare footer{margin-top:10px}
+ #vfCompare figcaption{font-size:13px;margin-bottom:5px}
+}
+/* Timed by media frames, including seeks, slow playback and pause. */
+#vf[data-mode="wm"] .vf-ahead {width:34%;top:4%;right:3%;border-color:#fff}
+#vf[data-mode="wm"] .vf-ahead canvas {height:auto;aspect-ratio:544 / 392}
+#vf[data-mode="wm"] .vf-ahead span {letter-spacing:.02em}
+#vf[data-phase="handoff"] .vf-ahead {background:#007862;box-shadow:0 0 0 2px #00876c,0 4px 17px #001c3d57}
+#vf[data-phase="handoff"] .vf-ahead i {background:#40fbd2}
+#vf[data-phase="handoff"] .vf-screen {box-shadow:0 0 0 2px #00876c,0 0 0 6px #00876c18}
+#vf[data-mode="wm"] .rt.tr {display:none}
+#vfStrip[data-mode="wm"] .as-arc {transition:none}
+#vfStrip[data-mode="wm"] .as-win div {transition:none;animation:none}
+#vfStrip[data-mode="wm"] .as-win .as-wm {flex-basis:27%;background:linear-gradient(90deg,#0060c8 var(--wmDone,0%),#0076e0 var(--wmDone,0%))}
+#vfStrip[data-mode="wm"] .as-wm::after {display:none}
+#vfStrip[data-mode="wm"] .as-win .as-vla {background:linear-gradient(90deg,#073f89 var(--vlaDone,0%),#1c5ca9 var(--vlaDone,0%))}
+#vfStrip[data-mode="wm"][data-phase="run"] .as-arc {opacity:.32}
+#vfStrip[data-mode="wm"][data-phase="run"] .as-win div,#vfStrip[data-mode="wm"][data-phase="wm"] .as-win .as-vla {background:#dce6f1;color:#47607b}
+#vfStrip[data-mode="wm"][data-phase="vla"] .as-win .as-wm {background:#c8e4ff;color:#134f94}
+#vfStrip[data-mode="wm"][data-phase="handoff"] .as-exec::after {background:#00876c;box-shadow:0 0 0 5px #00876c26}
+#vfStrip[data-mode="wm"] #vfStripK {font-weight:600;color:var(--blue)}
+#vfStrip[data-phase="handoff"] #vfStripK {color:#007862}
+#vfStrip[data-mode="wm"] .as-robot {background:#c6e3ff}
+#vfStrip[data-mode="wm"] .as-arc span {font-variant-numeric:tabular-nums}
+#vf[data-mode="wm"] #vfSource {display:flex;gap:5px 12px;flex-wrap:wrap;justify-content:flex-end;align-items:baseline}
+#vfInspect {font:600 13px/1.4 var(--text);color:#065cbe;background:none;white-space:nowrap}
+#vfInspect:hover {text-decoration:underline}
+@media(max-width:860px){#vf[data-mode="wm"] #vfSource {justify-content:flex-start}}
+@media(max-width:560px){
+ #vfStrip[data-mode="wm"] .as-head {font-size:9px;letter-spacing:.035em}
+ #vfStrip[data-mode="wm"] .as-win div {font-size:10px}
+ #vfStrip[data-mode="wm"] .as-arc span {font-size:10px;padding:0 4px}
+ #vf[data-mode="wm"] .vf-ahead {width:36%}
 }
