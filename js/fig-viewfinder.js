@@ -318,7 +318,7 @@
     $('#vfArc').textContent=arc;
     $('#vfVerdict').textContent=plan.note;
     const source=$('#vfSource');
-    source.textContent=mode==='wm' ? 'Offline WM · VLA timing illustrated' : 'Synchronized views · 30 fps';
+    source.textContent=mode==='wm' ? '' : 'Synchronized views · 30 fps';
     if(mode==='wm'){
       const inspect=el('button',{type:'button',id:'vfInspect','aria-haspopup':'dialog'},'Compare frames ↗');
       inspect.onclick=inspectAtPlayhead;
